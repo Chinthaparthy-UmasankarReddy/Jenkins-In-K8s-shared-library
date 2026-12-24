@@ -9,8 +9,8 @@ pipeline {
   }
 
   environment {
-    DOCKERHUB_CREDS = 'dockerhub-pat'
-    DOCKERHUB_USER  = 'umasankar33'
+    // DOCKERHUB_CREDS = 'dockerhub-pat'
+    // DOCKERHUB_USER  = 'umasankar33'
     IMAGE_NAME      = 'uma-devsecops-demo'
     IMAGE_TAG       = "${env.BUILD_NUMBER}"
     FULL_IMAGE      = "docker.io/${DOCKERHUB_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
@@ -64,11 +64,9 @@ pipeline {
     stage('BuildKit Build & Push') {
       steps {
         container('buildkit') {
-          withCredentials([usernamePassword(
-            credentialsId: "${env.DOCKERHUB_CREDS}",
-            usernameVariable: 'DH_USER',
-            passwordVariable: 'DH_PAT'
-          )]) {
+
+          withCredentials([usernamePassword(credentialsId: 'DOCKERHUB_CREDS', passwordVariable: 'DH_PAT', usernameVariable: 'DH_USER')]) 
+           {
             sh '''
               set -eu
               export BUILDKIT_HOST="unix:///run/user/1000/buildkit/buildkitd.sock"
