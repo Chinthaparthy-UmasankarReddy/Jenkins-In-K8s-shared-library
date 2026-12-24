@@ -146,7 +146,7 @@ pipeline {
         container('maven') {
           withCredentials([
             usernamePassword(
-              credentialsId: 'dockerhub-pat',
+              credentialsId: 'DOCKERHUB_CREDS',
               usernameVariable: 'DH_USER',
               passwordVariable: 'DH_PAT'
             ),
