@@ -175,7 +175,7 @@ pipeline {
         container('maven') {
           withCredentials([
             usernamePassword(
-              credentialsId: 'DOCKERHUB_CREDS',
+              credentialsId: 'dockerhub-pat',
               usernameVariable: 'DH_USER',
               passwordVariable: 'DH_PAT'
             ),
@@ -192,22 +192,8 @@ pipeline {
 
               test -f "${MANIFEST_PATH}"
 
-              # Update image line in k8s/uma-devsecops-demo.yaml without external sed quirks
-              python3 -c '
-import pathlib, re, sys
-p = pathlib.Path(sys.argv[1])
-new_img = sys.argv[2]
-text = p.read_text(encoding="utf-8")
-updated, count = re.subn(
-    r"(^\s*image:\s*)docker\.io/[^/\s]+/uma-devsecops-demo:[^\s]+",
-    r"\g<1>" + new_img,
-    text,
-    flags=re.MULTILINE,
-)
-if count == 0:
-    raise SystemExit("No matching image line found in " + str(p))
-p.write_text(updated, encoding="utf-8")
-' "${MANIFEST_PATH}" "${NEW_IMAGE}"
+              grep -q "docker.io/.*/${IMAGE_NAME}:" "${MANIFEST_PATH}"
+              sed -i -E "s|(^[[:space:]]*image:[[:space:]]*)docker\\.io/[^/[:space:]]+/${IMAGE_NAME}:[^[:space:]]+|\\1${NEW_IMAGE}|g" "${MANIFEST_PATH}"
 
               git config user.name "Jenkins CI"
               git config user.email "jenkins-ci@local.invalid"
@@ -228,6 +214,7 @@ p.write_text(updated, encoding="utf-8")
         }
       }
     }
+    
   }
 
   post {
