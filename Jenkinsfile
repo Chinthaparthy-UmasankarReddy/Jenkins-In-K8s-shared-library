@@ -68,6 +68,8 @@ pipeline {
               set -eu
               export BUILDKIT_HOST="unix:///run/user/1000/buildkit/buildkitd.sock"
               DOCKER_CFG="${HOME}/.docker/config.json"
+              TAG="${BUILD_NUMBER}"
+              FULL_IMAGE="docker.io/${DH_USER}/${IMAGE_NAME}:${TAG}"
 
               mkdir -p "${HOME}/.docker"
               AUTH_B64=$(printf '%s:%s' "${DH_USER}" "${DH_PAT}" | base64 | tr -d '\n')
@@ -87,8 +89,8 @@ pipeline {
                 --local context=. \
                 --local dockerfile=. \
                 --opt filename=Dockerfile \
-                --opt build-arg:BUILD_NUMBER="${IMAGE_TAG}" \
-                --output type=image,name="docker.io/${DH_USER}/${IMAGE_NAME}:${env.BUILD_NUMBER}",push=true
+                --opt "build-arg:BUILD_NUMBER=${TAG}" \
+                --output "type=image,name=${FULL_IMAGE},push=true"
             '''
           }
         }
@@ -100,6 +102,7 @@ pipeline {
           }
         }
       }
+    
     }
 
     stage('Trivy Image Scan') {
