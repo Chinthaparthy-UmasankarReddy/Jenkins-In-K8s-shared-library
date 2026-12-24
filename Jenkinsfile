@@ -5,7 +5,11 @@ pipeline {
 
   options {
     disableConcurrentBuilds()
-    buildDiscarder(logRotator(numToKeepStr: '15'))
+    buildDiscarder(logRotator(
+      daysToKeepStr: '1',
+      numToKeepStr: '5',
+      artifactNumToKeepStr: '1'
+    ))
   }
 
   environment {
