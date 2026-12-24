@@ -146,7 +146,7 @@ pipeline {
         container('maven') {
           withCredentials([
             usernamePassword(
-              credentialsId: 'DOCKERHUB_CREDS',
+              credentialsId: 'dockerhub-pat',
               usernameVariable: 'DH_USER',
               passwordVariable: 'DH_PAT'
             ),
@@ -160,11 +160,22 @@ pipeline {
               set -eu
               TAG="${BUILD_NUMBER}"
               NEW_IMAGE="docker.io/${DH_USER}/${IMAGE_NAME}:${TAG}"
+              REPO_URL="https://github.com/Chinthaparthy-UmasankarReddy/Jenkins-In-K8s-shared-library.git"
 
               test -f "${MANIFEST_PATH}"
 
               grep -q "docker.io/.*/${IMAGE_NAME}:" "${MANIFEST_PATH}"
               sed -i -E "s|(^[[:space:]]*image:[[:space:]]*)docker\\.io/[^/[:space:]]+/${IMAGE_NAME}:[^[:space:]]+|\\1${NEW_IMAGE}|g" "${MANIFEST_PATH}"
+
+              if [ ! -d .git ]; then
+                TMP_GIT_DIR="${WORKSPACE}/.git-push-tmp"
+                rm -rf "${TMP_GIT_DIR}"
+                git clone --depth 1 -b "${GIT_BRANCH_NAME}" \
+                  "https://${GH_USER}:${GH_TOKEN}@github.com/Chinthaparthy-UmasankarReddy/Jenkins-In-K8s-shared-library.git" \
+                  "${TMP_GIT_DIR}"
+                cp "${MANIFEST_PATH}" "${TMP_GIT_DIR}/${MANIFEST_PATH}"
+                cd "${TMP_GIT_DIR}"
+              fi
 
               git config user.name "Jenkins CI"
               git config user.email "jenkins-ci@local.invalid"
@@ -184,16 +195,11 @@ pipeline {
           }
         }
       }
+      post {
+        always {
+          container('maven') {
+            sh 'rm -rf "${WORKSPACE}/.git-push-tmp" || true'
+          }
+        }
+      }
     }
-    
-  }
-
-  post {
-    success {
-      echo "Built, scanned, pushed, and updated ${MANIFEST_PATH} to tag ${env.BUILD_NUMBER}."
-    }
-    failure {
-      echo "Pipeline failed on ${IMAGE_NAME}:${env.BUILD_NUMBER}. Inspect stage logs above."
-    }
-  }
-}
