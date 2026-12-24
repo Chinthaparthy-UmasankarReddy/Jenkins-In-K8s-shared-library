@@ -9,11 +9,8 @@ pipeline {
   }
 
   environment {
-    // DOCKERHUB_CREDS = 'dockerhub-pat'
-    // DOCKERHUB_USER  = 'umasankar33'
     IMAGE_NAME      = 'uma-devsecops-demo'
     IMAGE_TAG       = "${env.BUILD_NUMBER}"
-    FULL_IMAGE      = "docker.io/${DOCKERHUB_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
     MAVEN_OPTS      = '-Dmaven.repo.local=/cache/m2 -Djava.io.tmpdir=/tmp-work'
     TRIVY_CACHE     = '/cache/trivy'
     TMPDIR          = '/tmp-work'
@@ -91,7 +88,7 @@ pipeline {
                 --local dockerfile=. \
                 --opt filename=Dockerfile \
                 --opt build-arg:BUILD_NUMBER="${IMAGE_TAG}" \
-                --output type=image,name="docker.io/${DOCKERHUB_USER}/${IMAGE_NAME}:${IMAGE_TAG}",push=true
+                --output type=image,name="docker.io/${DH_USER}/${IMAGE_NAME}:${env.BUILD_NUMBER}",push=true
             '''
           }
         }
@@ -122,7 +119,7 @@ pipeline {
                 --severity HIGH,CRITICAL \
                 --exit-code 0 \
                 --format table \
-                "docker.io/${DOCKERHUB_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
+                "docker.io/${DH_USER}/${IMAGE_NAME}:${env.BUILD_NUMBER}"
             '''
           }
         }
@@ -132,10 +129,10 @@ pipeline {
 
   post {
     success {
-      echo "Published ${FULL_IMAGE} cleanly."
+      echo "Published ${IMAGE_NAME}:${env.BUILD_NUMBER} cleanly."
     }
     failure {
-      echo "Pipeline failed on ${FULL_IMAGE}. Inspect stage logs above."
+      echo "Pipeline failed on ${IMAGE_NAME}:${env.BUILD_NUMBER}. Inspect stage logs above."
     }
   }
 }
