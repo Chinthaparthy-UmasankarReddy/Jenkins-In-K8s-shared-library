@@ -50,7 +50,7 @@ pipeline {
               --cache-dir "${TRIVY_CACHE}" \
               --scanners vuln,secret,misconfig \
               --severity HIGH,CRITICAL \
-              --exit-code 0 \
+              --exit-code 1 \
               --format table \
               .
           '''
@@ -123,7 +123,7 @@ pipeline {
               trivy image \
                 --cache-dir "${TRIVY_CACHE}" \
                 --severity HIGH,CRITICAL \
-                --exit-code 0 \
+                --exit-code 1 \
                 --format table \
                 "${FULL_IMAGE}"
             '''
