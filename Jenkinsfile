@@ -109,7 +109,7 @@ pipeline {
       steps {
         container('trivy') {
           withCredentials([usernamePassword(
-            credentialsId: "${env.DOCKERHUB_CREDS}",
+            credentialsId: 'DOCKERHUB_CREDS',
             usernameVariable: 'DH_USER',
             passwordVariable: 'DH_PAT'
           )]) {
@@ -117,12 +117,15 @@ pipeline {
               set -eu
               export TRIVY_USERNAME="${DH_USER}"
               export TRIVY_PASSWORD="${DH_PAT}"
+              TAG="${BUILD_NUMBER}"
+              FULL_IMAGE="docker.io/${DH_USER}/${IMAGE_NAME}:${TAG}"
+
               trivy image \
                 --cache-dir "${TRIVY_CACHE}" \
                 --severity HIGH,CRITICAL \
                 --exit-code 0 \
                 --format table \
-                "docker.io/${DH_USER}/${IMAGE_NAME}:${env.BUILD_NUMBER}"
+                "${FULL_IMAGE}"
             '''
           }
         }
