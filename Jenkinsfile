@@ -66,7 +66,11 @@ pipeline {
               export BUILDKIT_HOST="unix:///run/user/1000/buildkit/buildkitd.sock"
               TAG="${BUILD_NUMBER}"
               FULL_IMAGE="docker.io/${DH_USER}/${IMAGE_NAME}:${TAG}"
-              TAR_PATH="/tmp-work/${IMAGE_NAME}-${TAG}.tar"
+              WORK_TMP="${WORKSPACE}/.buildkit-tmp"
+              TAR_PATH="${WORK_TMP}/${IMAGE_NAME}-${TAG}.tar"
+              mkdir -p "${WORK_TMP}"
+              rm -f "${TAR_PATH}"
+             
 
               mkdir -p /tmp-work
               rm -f "${TAR_PATH}"
@@ -99,7 +103,7 @@ pipeline {
           sh '''
             set -eu
             TAG="${BUILD_NUMBER}"
-            TAR_PATH="/tmp-work/${IMAGE_NAME}-${TAG}.tar"
+            TAR_PATH="${WORKSPACE}/.buildkit-tmp/${IMAGE_NAME}-${TAG}.tar"
 
             trivy image \
               --cache-dir "${TRIVY_CACHE}" \
@@ -126,7 +130,9 @@ pipeline {
               DOCKER_CFG="${HOME}/.docker/config.json"
               TAG="${BUILD_NUMBER}"
               FULL_IMAGE="docker.io/${DH_USER}/${IMAGE_NAME}:${TAG}"
-              TAR_PATH="/tmp-work/${IMAGE_NAME}-${TAG}.tar"
+              TAR_PATH="${WORKSPACE}/.buildkit-tmp/${IMAGE_NAME}-${TAG}.tar"
+              # ...
+              rm -rf "${WORKSPACE}/.buildkit-tmp" || true
 
               mkdir -p "${HOME}/.docker"
               AUTH_B64=$(printf '%s:%s' "${DH_USER}" "${DH_PAT}" | base64 | tr -d '\n')
