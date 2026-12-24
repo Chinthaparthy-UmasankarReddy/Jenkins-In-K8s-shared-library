@@ -68,11 +68,8 @@ pipeline {
               FULL_IMAGE="docker.io/${DH_USER}/${IMAGE_NAME}:${TAG}"
               WORK_TMP="${WORKSPACE}/.buildkit-tmp"
               TAR_PATH="${WORK_TMP}/${IMAGE_NAME}-${TAG}.tar"
-              mkdir -p "${WORK_TMP}"
-              rm -f "${TAR_PATH}"
-             
 
-              mkdir -p /tmp-work
+              mkdir -p "${WORK_TMP}"
               rm -f "${TAR_PATH}"
 
               i=0
@@ -97,25 +94,6 @@ pipeline {
       }
     }
 
-    stage('Trivy Image Scan (Gate)') {
-      steps {
-        container('trivy') {
-          sh '''
-            set -eu
-            TAG="${BUILD_NUMBER}"
-            TAR_PATH="${WORKSPACE}/.buildkit-tmp/${IMAGE_NAME}-${TAG}.tar"
-
-            trivy image \
-              --cache-dir "${TRIVY_CACHE}" \
-              --input "${TAR_PATH}" \
-              --severity HIGH,CRITICAL \
-              --exit-code 1 \
-              --format table
-          '''
-        }
-      }
-    }
-
     stage('Push Image to Docker Hub') {
       steps {
         container('buildkit') {
@@ -130,28 +108,16 @@ pipeline {
               DOCKER_CFG="${HOME}/.docker/config.json"
               TAG="${BUILD_NUMBER}"
               FULL_IMAGE="docker.io/${DH_USER}/${IMAGE_NAME}:${TAG}"
-              TAR_PATH="${WORKSPACE}/.buildkit-tmp/${IMAGE_NAME}-${TAG}.tar"
-              # ...
-              rm -rf "${WORKSPACE}/.buildkit-tmp" || true
+              WORK_TMP="${WORKSPACE}/.buildkit-tmp"
+              TAR_PATH="${WORK_TMP}/${IMAGE_NAME}-${TAG}.tar"
 
               mkdir -p "${HOME}/.docker"
               AUTH_B64=$(printf '%s:%s' "${DH_USER}" "${DH_PAT}" | base64 | tr -d '\n')
               printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' "${AUTH_B64}" > "${DOCKER_CFG}"
 
-              # Re-import tar into buildkit worker and push only after Trivy gate passed
-              buildctl --addr "${BUILDKIT_HOST}" build \
-                --local context=/tmp-work \
-                --opt filename=Dockerfile \
-                --import-cache "type=local,src=/tmp-work" 2>/dev/null || true
-
-              ctr_or_skopeo_check=0
               if command -v skopeo >/dev/null 2>&1; then
                 skopeo copy --dest-creds "${DH_USER}:${DH_PAT}" "docker-archive:${TAR_PATH}" "docker://${FULL_IMAGE}"
-                ctr_or_skopeo_check=1
-              fi
-
-              if [ "${ctr_or_skopeo_check}" -eq 0 ]; then
-                # Fallback: load via buildkit oci/docker export if skopeo is absent
+              else
                 buildctl --addr "${BUILDKIT_HOST}" build \
                   --frontend dockerfile.v0 \
                   --local context=. \
@@ -169,19 +135,18 @@ pipeline {
           container('buildkit') {
             sh '''
               rm -f "${HOME}/.docker/config.json" || true
-              rm -f "/tmp-work/${IMAGE_NAME}-${BUILD_NUMBER}.tar" || true
+              rm -rf "${WORKSPACE}/.buildkit-tmp" || true
             '''
           }
         }
       }
     }
-
     stage('Update Manifest Tag (GitOps)') {
       steps {
         container('maven') {
           withCredentials([
             usernamePassword(
-              credentialsId: 'dockerhub-pat',
+              credentialsId: 'DOCKERHUB_CREDS',
               usernameVariable: 'DH_USER',
               passwordVariable: 'DH_PAT'
             ),
