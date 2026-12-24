@@ -159,6 +159,7 @@ pipeline {
             sh '''
               set -eu
               TAG="${BUILD_NUMBER}"
+              DH_USER="umasankar33"
               NEW_IMAGE="docker.io/${DH_USER}/${IMAGE_NAME}:${TAG}"
               REPO_URL="https://github.com/Chinthaparthy-UmasankarReddy/Jenkins-In-K8s-shared-library.git"
 
@@ -167,30 +168,30 @@ pipeline {
               grep -q "docker.io/.*/${IMAGE_NAME}:" "${MANIFEST_PATH}"
               sed -i -E "s|(^[[:space:]]*image:[[:space:]]*)docker\\.io/[^/[:space:]]+/${IMAGE_NAME}:[^[:space:]]+|\\1${NEW_IMAGE}|g" "${MANIFEST_PATH}"
 
-              if [ ! -d .git ]; then
-                TMP_GIT_DIR="${WORKSPACE}/.git-push-tmp"
-                rm -rf "${TMP_GIT_DIR}"
+              GIT_DIR_TARGET="${WORKSPACE}"
+              if [ ! -d "${WORKSPACE}/.git" ]; then
+                GIT_DIR_TARGET="${WORKSPACE}/.git-push-tmp"
+                rm -rf "${GIT_DIR_TARGET}"
                 git clone --depth 1 -b "${GIT_BRANCH_NAME}" \
                   "https://${GH_USER}:${GH_TOKEN}@github.com/Chinthaparthy-UmasankarReddy/Jenkins-In-K8s-shared-library.git" \
-                  "${TMP_GIT_DIR}"
-                cp "${MANIFEST_PATH}" "${TMP_GIT_DIR}/${MANIFEST_PATH}"
-                cd "${TMP_GIT_DIR}"
+                  "${GIT_DIR_TARGET}"
+                mkdir -p "$(dirname "${GIT_DIR_TARGET}/${MANIFEST_PATH}")"
+                cp "${MANIFEST_PATH}" "${GIT_DIR_TARGET}/${MANIFEST_PATH}"
               fi
 
-              git config user.name "Jenkins CI"
-              git config user.email "jenkins-ci@local.invalid"
+              git -C "${GIT_DIR_TARGET}" config user.name "Jenkins CI"
+              git -C "${GIT_DIR_TARGET}" config user.email "jenkins-ci@local.invalid"
 
-              if git diff --quiet -- "${MANIFEST_PATH}"; then
+              if git -C "${GIT_DIR_TARGET}" diff --quiet -- "${MANIFEST_PATH}"; then
                 echo "Manifest already at ${NEW_IMAGE}; skipping commit."
                 exit 0
               fi
 
-              git add "${MANIFEST_PATH}"
-              git commit -m "chore(gitops): promote ${IMAGE_NAME} to ${TAG}"
+              git -C "${GIT_DIR_TARGET}" add "${MANIFEST_PATH}"
+              git -C "${GIT_DIR_TARGET}" commit -m "chore(gitops): promote ${IMAGE_NAME} to ${TAG}"
 
-              REMOTE_URL=$(git remote get-url origin)
-              AUTH_URL=$(printf '%s' "${REMOTE_URL}" | sed "s#https://#https://${GH_USER}:${GH_TOKEN}@#")
-              git push "${AUTH_URL}" "HEAD:${GIT_BRANCH_NAME}"
+              AUTH_URL="https://${GH_USER}:${GH_TOKEN}@github.com/Chinthaparthy-UmasankarReddy/Jenkins-In-K8s-shared-library.git"
+              git -C "${GIT_DIR_TARGET}" push "${AUTH_URL}" "HEAD:${GIT_BRANCH_NAME}"
             '''
           }
         }
