@@ -19,12 +19,12 @@ pipeline {
     TMPDIR        = '/tmp-work'
   }
 
-//   stages {
-//     stage('Checkout') {
-//       steps {
-//         checkout scm
-//       }
-//     }
+  stages {
+    // stage('Checkout') {
+    //   steps {
+    //     checkout scm
+    //   }
+    // }
 
     stage('Maven Build & Test') {
       steps {
