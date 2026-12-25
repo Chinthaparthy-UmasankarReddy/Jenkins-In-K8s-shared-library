@@ -54,8 +54,7 @@ pipeline {
                 -Dsonar.host.url="${SONAR_HOST_URL}" \
                 -Dsonar.token="${SONAR_TOKEN}" \
                 -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
-                -Dsonar.projectName="UMA DevSecOps Demo" \
-                -Dsonar.branch.name="${GIT_BRANCH_NAME}" \
+                -Dsonar.projectName="UMA DevSecOps Demo" 
                 -Dsonar.java.binaries=target/classes \
                 -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
             '''
