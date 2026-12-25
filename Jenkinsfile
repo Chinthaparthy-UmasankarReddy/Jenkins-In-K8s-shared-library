@@ -50,7 +50,7 @@ pipeline {
           ]) {
             sh '''
               set -eu
-              mvn -B -ntp sonar:sonar \
+              mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
                 -Dsonar.host.url="${SONAR_HOST_URL}" \
                 -Dsonar.token="${SONAR_TOKEN}" \
                 -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
@@ -63,7 +63,7 @@ pipeline {
         }
       }
     }
-    
+
     stage('Trivy FS Scan') {
       steps {
         container('trivy') {
