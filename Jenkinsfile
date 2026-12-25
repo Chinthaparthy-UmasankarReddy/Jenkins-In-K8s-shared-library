@@ -18,7 +18,7 @@ pipeline {
     SONAR_HOST_URL     = 'http://sonarqube-sonarqube.sonarqube.svc.cluster.local:9000'
     SONAR_PROJECT_KEY  = 'uma-devsecops-demo'
     SONAR_PROJECT_NAME = 'UMA DevSecOps Demo'
-    DOCKER_CREDS_ID    = 'dockerhub-pat'
+    DOCKER_CREDS_ID    = 'DOCKERHUB_CREDS'
     GITHUB_CREDS_ID    = 'github-pat'
     SONAR_CREDS_ID     = 'sonarqube-token'
     MAVEN_OPTS         = '-Dmaven.repo.local=/cache/m2 -Djava.io.tmpdir=/tmp-work'
