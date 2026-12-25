@@ -50,11 +50,11 @@ pipeline {
           ]) {
             sh '''
               set -eu
-              mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+              mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar \
                 -Dsonar.host.url="${SONAR_HOST_URL}" \
                 -Dsonar.token="${SONAR_TOKEN}" \
                 -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
-                -Dsonar.projectName="UMA DevSecOps Demo" 
+                -Dsonar.projectName="UMA DevSecOps Demo" \
                 -Dsonar.java.binaries=target/classes \
                 -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
             '''
