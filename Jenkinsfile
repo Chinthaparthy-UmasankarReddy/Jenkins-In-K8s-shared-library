@@ -13,12 +13,15 @@ pipeline {
   }
 
   environment {
-    IMAGE_NAME      = 'uma-devsecops-demo'
-    MANIFEST_PATH   = 'k8s/uma-devsecops-demo.yaml'
-    GIT_BRANCH_NAME = 'Dev'
-    MAVEN_OPTS      = '-Dmaven.repo.local=/cache/m2 -Djava.io.tmpdir=/tmp-work'
-    TRIVY_CACHE     = '/cache/trivy'
-    TMPDIR          = '/tmp-work'
+    IMAGE_NAME       = 'uma-devsecops-demo'
+    MANIFEST_PATH    = 'k8s/uma-devsecops-demo.yaml'
+    GIT_REPO_URL     = 'https://github.com/Chinthaparthy-UmasankarReddy/Jenkins-In-K8s-shared-library.git'
+    GIT_BRANCH_NAME  = 'Dev'
+    SONAR_HOST_URL   = 'http://sonarqube-sonarqube.sonarqube.svc.cluster.local:9000'
+    SONAR_PROJECT_KEY= 'uma-devsecops-demo'
+    MAVEN_OPTS       = '-Dmaven.repo.local=/cache/m2 -Djava.io.tmpdir=/tmp-work'
+    TRIVY_CACHE      = '/cache/trivy'
+    TMPDIR           = '/tmp-work'
   }
 
   stages {
@@ -38,7 +41,29 @@ pipeline {
         }
       }
     }
-
+    
+    stage('SonarQube Analysis') {
+      steps {
+        container('maven') {
+          withCredentials([
+            string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')
+          ]) {
+            sh '''
+              set -eu
+              mvn -B -ntp sonar:sonar \
+                -Dsonar.host.url="${SONAR_HOST_URL}" \
+                -Dsonar.token="${SONAR_TOKEN}" \
+                -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
+                -Dsonar.projectName="UMA DevSecOps Demo" \
+                -Dsonar.branch.name="${GIT_BRANCH_NAME}" \
+                -Dsonar.java.binaries=target/classes \
+                -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+            '''
+          }
+        }
+      }
+    }
+    
     stage('Trivy FS Scan') {
       steps {
         container('trivy') {
