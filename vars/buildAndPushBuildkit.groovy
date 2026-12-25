@@ -13,6 +13,11 @@ def call(Map cfg = [:]) {
   if (!imageName || !tag) {
     error "buildAndPushBuildkit requires 'imageName' and 'tag'"
   }
+  if (!(phase in ['build', 'push', 'both'])) {
+    error "Unsupported buildAndPushBuildkit phase '${phase}'. Use 'build', 'push', or 'both'."
+  }
+
+  String resolvedNs = namespace?.trim() ? namespace.trim() : ''
 
   container(containerName) {
     withCredentials([
@@ -23,7 +28,7 @@ def call(Map cfg = [:]) {
           sh """
             set -eu
             export BUILDKIT_HOST="${socketAddr}"
-            REPO_NS="${namespace ?: '\${DH_USER}'}"
+            REPO_NS="${resolvedNs ?: '\${DH_USER}'}"
             FULL_IMAGE="${registry}/\${REPO_NS}/${imageName}:${tag}"
             WORK_TMP="\${WORKSPACE}/.buildkit-tmp"
             TAR_PATH="\${WORK_TMP}/${imageName}-${tag}.tar"
@@ -54,18 +59,19 @@ def call(Map cfg = [:]) {
           sh """
             set -eu
             export BUILDKIT_HOST="${socketAddr}"
-            DOCKER_CFG="\${HOME}/.docker/config.json"
-            REPO_NS="${namespace ?: '\${DH_USER}'}"
+            export DOCKER_CONFIG="\${WORKSPACE}/.buildkit-tmp/docker-config"
+            REPO_NS="${resolvedNs ?: '\${DH_USER}'}"
             FULL_IMAGE="${registry}/\${REPO_NS}/${imageName}:${tag}"
             WORK_TMP="\${WORKSPACE}/.buildkit-tmp"
             TAR_PATH="\${WORK_TMP}/${imageName}-${tag}.tar"
 
-            mkdir -p "\${HOME}/.docker"
+            mkdir -p "\${DOCKER_CONFIG}"
             AUTH_B64=\$(printf '%s:%s' "\${DH_USER}" "\${DH_PAT}" | base64 | tr -d '\\n')
-            printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' "\${AUTH_B64}" > "\${DOCKER_CFG}"
+            printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' "\${AUTH_B64}" > "\${DOCKER_CONFIG}/config.json"
 
             if command -v skopeo >/dev/null 2>&1; then
-              skopeo copy --dest-creds "\${DH_USER}:\${DH_PAT}" "docker-archive:\${TAR_PATH}" "docker://\${FULL_IMAGE}"
+              test -f "\${TAR_PATH}"
+              skopeo copy --authfile "\${DOCKER_CONFIG}/config.json" "docker-archive:\${TAR_PATH}" "docker://\${FULL_IMAGE}"
             else
               buildctl --addr "\${BUILDKIT_HOST}" build \\
                 --frontend dockerfile.v0 \\
@@ -80,7 +86,6 @@ def call(Map cfg = [:]) {
       } finally {
         if (phase == 'push' || phase == 'both') {
           sh '''
-            rm -f "${HOME}/.docker/config.json" || true
             rm -rf "${WORKSPACE}/.buildkit-tmp" || true
           '''
         }
