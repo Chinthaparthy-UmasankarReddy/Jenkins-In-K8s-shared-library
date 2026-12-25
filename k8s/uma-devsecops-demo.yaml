@@ -39,7 +39,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: docker.io/Chinthaparthy-UmasankarReddy/uma-devsecops-demo:31
+          image: docker.io/umasankar33/uma-devsecops-demo:33
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
